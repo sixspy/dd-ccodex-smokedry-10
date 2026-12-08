@@ -32,6 +32,8 @@ def _snapshot():
             "draws": count("SELECT COUNT(*) FROM flavor_draws"),
             "slots": count("SELECT COUNT(*) FROM dehumidifier_slots"),
             "shadows": count("SELECT COUNT(*) FROM shadow_isolates"),
+            "dispositions": count("SELECT COUNT(*) FROM band_dispositions"),
+            "stop_marks": count("SELECT COUNT(*) FROM rod_stop_marks"),
             "sale": count("SELECT sale_marked FROM kiln_runs WHERE run_code = 'R-2402'"),
             "phase": count("SELECT phase FROM kiln_runs WHERE run_code = 'R-2398'"),
             "rack": count("SELECT COALESCE(SUM(rack_level), 0) FROM hang_rods"),
@@ -80,7 +82,6 @@ def test_cuts_stay_pending(authed):
         ("/api/smoke/contention/trial-sale-mark", {"run_code": "R-2402"}),
         ("/api/smoke/contention/second-smoke", {"run_code": "R-2398"}),
         ("/api/smoke/choices/mis-hang", {"run_code": "R-2401", "choice": "整杆回退", "rod_no": "R2C1"}),
-        ("/api/smoke/choices/density-band", {"run_code": "R-2401", "choice": "单杆摘除", "rod_no": "R1C1"}),
         ("/api/smoke/flavorhold/prefill-outbound", {"sample_code": "F-2401-2", "outbound_score": 8}),
         ("/api/smoke/lineage/cross-room", {"run_code": "R-2401"}),
         ("/api/smoke/lineage/dehumidifier-token", {"slot_code": "DH-DEHU-1", "run_code": "R-2400"}),
@@ -104,12 +105,11 @@ def test_cuts_stay_pending(authed):
     assert "试熏" in texts[6]
     assert "未满点" in texts[7] or "静置" in texts[7]
     assert "坯-C" in texts[8]
-    assert "越带" in texts[9]
-    assert "没回" in texts[10]
-    assert "来自XH-2" in texts[11]
-    assert "占用" in texts[12]
-    assert "同笔" in texts[13]
-    assert "清灰未完成" in texts[14]
+    assert "没回" in texts[9]
+    assert "来自XH-2" in texts[10]
+    assert "占用" in texts[11]
+    assert "同笔" in texts[12]
+    assert "清灰未完成" in texts[13]
     assert _snapshot() == before
 
 

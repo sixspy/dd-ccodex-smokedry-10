@@ -3,7 +3,7 @@ export const PendingStrip = {
   emits: ["cut"],
   template: `
     <div class="cut-row">
-      <span class="cut-label">未落写</span>
+      <span class="cut-label">切口</span>
       <button
         v-for="act in actions"
         :key="act.label"

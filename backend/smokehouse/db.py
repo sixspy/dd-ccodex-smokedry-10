@@ -124,6 +124,25 @@ CREATE TABLE IF NOT EXISTS shadow_isolates (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS band_dispositions (
+  id INTEGER PRIMARY KEY,
+  run_code TEXT NOT NULL REFERENCES kiln_runs(run_code),
+  choice TEXT NOT NULL,
+  rod_no TEXT,
+  operator TEXT NOT NULL,
+  decided_on TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (run_code, decided_on)
+);
+
+CREATE TABLE IF NOT EXISTS rod_stop_marks (
+  id INTEGER PRIMARY KEY,
+  run_code TEXT NOT NULL REFERENCES kiln_runs(run_code),
+  rod_no TEXT NOT NULL,
+  marked_at TEXT NOT NULL,
+  UNIQUE (run_code, rod_no)
+);
+
 CREATE INDEX IF NOT EXISTS idx_curve_run_time ON curve_points (run_code, sampled_at);
 CREATE INDEX IF NOT EXISTS idx_hang_run ON rod_hangs (run_code);
 CREATE INDEX IF NOT EXISTS idx_flavor_run ON flavor_draws (run_code);

@@ -39,8 +39,8 @@ if (!window.Vue) {
       views() {
         return [
           { id: "curve", label: "房次曲线台" },
-          { id: "rods", label: "挂杆热力" },
           { id: "flavor", label: "风味抽检" },
+          { id: "rods", label: "挂杆热力" },
         ];
       },
     },
@@ -145,6 +145,9 @@ if (!window.Vue) {
         try {
           const body = buildCutBody(cut, this, extra);
           const data = await request(meta.path, { method: "POST", body, token: this.token });
+          if (data.wrote) {
+            await this.loadRun(this.runCode);
+          }
           this.pendingText = data.observation.text;
         } catch (err) {
           this.error = err.message;

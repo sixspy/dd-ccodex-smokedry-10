@@ -40,6 +40,22 @@ export const CurveDesk = {
         humidity: point.humidity,
       };
     },
+    overBand() {
+      if (!this.curves || !this.curves.over_band) {
+        return { hi: null, count: 0, points: [] };
+      }
+      return this.curves.over_band;
+    },
+    disposition() {
+      return this.curves ? this.curves.band_disposition : null;
+    },
+    dispositionText() {
+      if (!this.disposition) {
+        return "当日越带处置未定，整房停熏或单杆摘除择一。";
+      }
+      const aimed = this.disposition.rod_no ? `，摘除杆${this.disposition.rod_no}` : "";
+      return `当日（${this.disposition.decided_on}）已选定${this.disposition.choice}${aimed}，不许改口。`;
+    },
     actions() {
       return ACTIONS;
     },
@@ -133,6 +149,20 @@ export const CurveDesk = {
           <template v-if="readout">
             此刻 {{ readout.time }}，烟密度 {{ readout.density }}，湿度 {{ readout.humidity }}。
           </template>
+        </p>
+      </div>
+      <div class="band-side" v-if="curves">
+        <div class="strip-head">越带侧读</div>
+        <p class="band-side-line num" v-if="overBand.count">
+          带顶 {{ overBand.hi }} · 越带 {{ overBand.count }} 点：
+          <span v-for="pt in overBand.points" :key="pt.sampled_at" class="over-tag">
+            {{ shortTime(pt.sampled_at) }} = {{ pt.density }}
+          </span>
+        </p>
+        <p class="band-side-line" v-else>烟密度没有越带点。</p>
+        <p class="band-side-line" :class="{ halted: curves.halted }">
+          {{ dispositionText }}
+          <template v-if="curves.halted">曲线停记，正式点不再添。</template>
         </p>
       </div>
       <div class="band-row num" v-if="curves.density_band">

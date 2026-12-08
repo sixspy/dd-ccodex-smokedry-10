@@ -2,14 +2,19 @@
 
 from backend.smokehouse.calc import drift_over, yield_ratio
 from backend.smokehouse.curves import latest_pair
+from backend.smokehouse.dispositions import disposition_for
 from backend.smokehouse.flavor_qc import pending_return_count
 from backend.smokehouse.lookup import list_run_rows, require_run
 from backend.smokehouse.mutex import slots_for_room
 from backend.smokehouse.shadow import isolate_count
-from backend.smokehouse.vocab import DRIFT_LIMIT, PHASES
+from backend.smokehouse.vocab import DRIFT_LIMIT, PHASE_STOP, PHASES
 
 
 def phase_rail(phase: str) -> list[dict]:
+    if phase == PHASE_STOP:
+        rail = [{"name": name, "state": "已过"} for name in PHASES]
+        rail.append({"name": PHASE_STOP, "state": "当段"})
+        return rail
     if phase not in PHASES:
         return []
     current = PHASES.index(phase)
@@ -30,6 +35,8 @@ def kiln_note(run: dict) -> str:
     bits.append("门磁扣已合" if run["door_latched"] else "门磁扣未合")
     bits.append(f"出烟阀{run['vent_position']}")
     bits.append("清灰已完成" if run["ash_cleared"] else "清灰未完成")
+    if run["phase"] == PHASE_STOP:
+        bits.append("整房停熏")
     if run["trial_only"]:
         bits.append("试熏批")
     elif run["sale_marked"]:
@@ -67,6 +74,7 @@ def enrich(conn, run: dict) -> dict:
     run["pending_return"] = pending_return_count(conn, run["run_code"])
     run["isolate_count"] = isolate_count(conn, run["run_code"])
     run["dehumidifier"] = slots_for_room(conn, run["room_code"])
+    run["band_disposition"] = disposition_for(conn, run["run_code"])
     return run
 
 

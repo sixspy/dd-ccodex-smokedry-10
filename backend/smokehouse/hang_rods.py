@@ -4,11 +4,12 @@ from backend.smokehouse.calc import heat_score
 from backend.smokehouse.clock import minutes_between
 from backend.smokehouse.curves import as_of, official_points
 from backend.smokehouse.db import all_rows, num
+from backend.smokehouse.dispositions import stop_marks_for
 from backend.smokehouse.lookup import hangs_for, require_run
 from backend.smokehouse.vocab import RACK_NAMES, ROW_NAMES
 
 
-def _caption(occupied: bool, heat: float, mis_origin: bool, load_reviewed: bool) -> str:
+def _caption(occupied: bool, heat: float, mis_origin: bool, load_reviewed: bool, stop_marked: bool) -> str:
     if not occupied:
         return "空杆"
     if heat >= 75:
@@ -18,6 +19,8 @@ def _caption(occupied: bool, heat: float, mis_origin: bool, load_reviewed: bool)
     else:
         heat_word = "低热"
     bits = [heat_word]
+    if stop_marked:
+        bits.append("停熏")
     if mis_origin:
         bits.append("来源房不符")
     if not load_reviewed:
@@ -51,6 +54,7 @@ def grid(conn, run_code: str) -> dict:
     grouped: dict[str, list] = {}
     for hang in hangs_for(conn, run_code):
         grouped.setdefault(hang["rod_no"], []).append(hang)
+    stop_marks = stop_marks_for(conn, run_code)
     dwell, density_avg, humidity_now = _room_climate(conn, run)
     cells = []
     for rod in rods:
@@ -62,6 +66,7 @@ def grid(conn, run_code: str) -> dict:
         reviewed = bool(rod["load_reviewed"])
         heat = heat_score(wet, float(rod["rated_kg"]), dwell, density_avg, humidity_now)
         occupied = bool(hangs)
+        stop_marked = rod["rod_no"] in stop_marks
         cells.append(
             {
                 "rod_no": rod["rod_no"],
@@ -79,8 +84,9 @@ def grid(conn, run_code: str) -> dict:
                 "species": [item["species"] for item in hangs],
                 "mis_origin": mis_origin,
                 "occupied": occupied,
+                "stop_marked": stop_marked,
                 "heat": heat,
-                "caption": _caption(occupied, heat, mis_origin, reviewed),
+                "caption": _caption(occupied, heat, mis_origin, reviewed, stop_marked),
             }
         )
     occupied_cells = [cell for cell in cells if cell["occupied"]]
@@ -100,4 +106,5 @@ def grid(conn, run_code: str) -> dict:
         "mean_heat": round(sum(heats) / len(heats), 1) if heats else 0,
         "mis_origin_count": sum(1 for cell in cells if cell["mis_origin"]),
         "unreviewed_count": sum(1 for cell in cells if not cell["load_reviewed"]),
+        "stop_marked_count": sum(1 for cell in cells if cell["stop_marked"]),
     }

@@ -1,10 +1,10 @@
-"""十五个切口的写入口。它们都返回 pending，不改库。"""
+"""十五个切口的写入口。越带择一已经落库，其余仍返回 pending，不改库。"""
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from backend.smokehouse.auth import user_dep
-from backend.smokehouse.choices.density_band import choose_density_band
+from backend.smokehouse.choices.density_band import Conflict, choose_density_band
 from backend.smokehouse.choices.mis_hang import choose_mis_hang
 from backend.smokehouse.contention.chill_hold import open_second_smoke
 from backend.smokehouse.contention.dual_hang import claim_dual_hang
@@ -83,6 +83,8 @@ def _finish(fn, *args, **kwargs):
             return fn(conn, *args, **kwargs)
     except Missing as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Conflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/gates/door-latch/official-point")

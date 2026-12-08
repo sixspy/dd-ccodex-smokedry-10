@@ -50,7 +50,7 @@ export const RodHeat = {
           :key="cell.rod_no"
           type="button"
           class="rod"
-          :class="{ on: cell.rod_no === rodNo, empty: !cell.occupied, bad: cell.mis_origin || !cell.load_reviewed }"
+          :class="{ on: cell.rod_no === rodNo, empty: !cell.occupied, bad: cell.mis_origin || !cell.load_reviewed, stopped: cell.stop_marked }"
           :style="{ background: heatColor(cell.heat), color: heatInk(cell.heat) }"
           @click="$emit('pick', cell.rod_no)"
         >

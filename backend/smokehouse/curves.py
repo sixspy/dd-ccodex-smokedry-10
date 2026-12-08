@@ -1,10 +1,11 @@
 """烟密度和湿度曲线的读取：带内比例、断点、主副探漂移、班末均值只算不写。"""
 
-from backend.smokehouse.calc import band_report, pearson, shift_mean
+from backend.smokehouse.calc import band_report, pearson, position_band, shift_mean
 from backend.smokehouse.clock import minutes_between
 from backend.smokehouse.db import all_rows, num
+from backend.smokehouse.dispositions import disposition_for
 from backend.smokehouse.lookup import require_run
-from backend.smokehouse.vocab import PROBE_MAIN, PROBE_SIDE
+from backend.smokehouse.vocab import PHASE_STOP, PROBE_MAIN, PROBE_SIDE
 
 
 def official_points(conn, run_code: str) -> list[dict]:
@@ -30,6 +31,15 @@ def official_points(conn, run_code: str) -> list[dict]:
             }
         )
     return points
+
+
+def over_band_points(points: list[dict], lo: float, hi: float) -> list[dict]:
+    """越带侧读：把越过带顶的正式点按时刻挑出来。"""
+    found = []
+    for point in points:
+        if position_band(float(point["density"]), lo, hi) == "越带":
+            found.append({"sampled_at": point["sampled_at"], "density": point["density"]})
+    return found
 
 
 def latest_pair(conn, run_code: str) -> dict | None:
@@ -106,6 +116,7 @@ def series(conn, run_code: str) -> dict:
     gaps = find_gaps(points)
     mean = shift_mean(points)
     cadence = cadence_minutes(points)
+    over = over_band_points(points, run["target_density_lo"], run["target_density_hi"])
     return {
         "run_code": run["run_code"],
         "room_code": run["room_code"],
@@ -122,5 +133,12 @@ def series(conn, run_code: str) -> dict:
         "shift_mean_note": "只读均值，断点没有被填进库",
         "live_humidity_drift": live_humidity_drift(conn, run_code),
         "as_of": points[-1]["sampled_at"] if points else run["started_at"],
+        "halted": run["phase"] == PHASE_STOP,
+        "over_band": {
+            "hi": run["target_density_hi"],
+            "count": len(over),
+            "points": over,
+        },
+        "band_disposition": disposition_for(conn, run_code),
         "chart": {"density_max": 40, "humidity_max": 100},
     }
